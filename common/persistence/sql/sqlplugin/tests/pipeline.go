@@ -256,7 +256,7 @@ IF NOT EXISTS (SELECT FROM pg_stat_activity
   RAISE EXCEPTION 'no statement waits on a shard lock';
 END IF;
 END $$`) == nil
-	}, 10*time.Second, 10*time.Millisecond)
+	}, await.Timeout(10*time.Second), await.PollFixed(10*time.Millisecond))
 	cancel()
 	err = <-commitErr
 	s.ErrorIs(err, context.Canceled)
@@ -333,7 +333,7 @@ FOR EACH ROW WHEN (NEW.shard_id = %d) EXECUTE FUNCTION pipeline_test_read_only()
 	await.RequireTrue(s.T(), func() bool {
 		_, err := s.store.SelectFromShards(newExecutionContext(), sqlplugin.ShardsFilter{ShardID: shardID})
 		return !errors.Is(err, sqlplugin.DatabaseUnavailableError)
-	}, 10*time.Second, 100*time.Millisecond)
+	}, await.Timeout(10*time.Second), await.PollFixed(100*time.Millisecond))
 }
 
 // commit begins with ctx, queues a history node, then the statements queue adds,
